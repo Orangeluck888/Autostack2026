@@ -9,7 +9,7 @@ local is_chinese = GetLanguage():find("zh") ~= nil
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and "自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。" or "Automatically stack nearby similar items,The ultimate simplicity and the ultimate performance."
 author = "Salt510"
-version = "2026.1.7.0"
+version = "2026.1.8.0"
 
 
 dst_compatible = true
@@ -159,6 +159,12 @@ local config_labels = {
     sound_ding = is_chinese and "叮" or "Ding",
     sound_whoosh = is_chinese and "嗖" or "Whoosh",
     sound_click = is_chinese and "咔" or "Click",
+    stack_different_skin = is_chinese and "允许不同皮肤堆叠" or "Stack Different Skins",
+    stack_different_skin_hover = is_chinese and "开启后，相同物品但不同皮肤的可以堆叠在一起，最终显示堆叠目标的皮肤。关闭时保持原版行为，不同皮肤不会堆叠。" or "Allow items with different skins to stack. The final skin shown is the target item's skin. When off, different skins won't stack.",
+    stack_different_skin_on = is_chinese and "开启" or "Enable",
+    stack_different_skin_off = is_chinese and "关闭" or "Disable",
+    stack_different_skin_on_hover = is_chinese and "不同皮肤可堆叠" or "Different skins can stack",
+    stack_different_skin_off_hover = is_chinese and "不同皮肤不堆叠" or "Different skins will not stack",
 }
 
 
@@ -405,5 +411,15 @@ configuration_options = {
             {description = config_labels.sound_click, data = "click"},
         },
         default = "pop",
+    },
+    {
+        name = "STACK_DIFFERENT_SKIN",
+        label = config_labels.stack_different_skin,
+        hover = config_labels.stack_different_skin_hover,
+        options = {
+            {description = config_labels.stack_different_skin_on, data = true, hover = config_labels.stack_different_skin_on_hover},
+            {description = config_labels.stack_different_skin_off, data = false, hover = config_labels.stack_different_skin_off_hover},
+        },
+        default = true,
     },
 } 

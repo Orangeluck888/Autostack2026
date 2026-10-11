@@ -20,6 +20,7 @@ local CLEAN_NOTICE_ADVANCE = GetModConfigData("CLEAN_NOTICE_ADVANCE") or 120
 local CLEAN_NOTICE_STYLE = GetModConfigData("CLEAN_NOTICE_STYLE") or "formal"
 local ENABLE_SOUND = GetModConfigData("ENABLE_SOUND")
 local SOUND_TYPE = GetModConfigData("SOUND_TYPE") or "pop"
+local STACK_DIFFERENT_SKIN = GetModConfigData("STACK_DIFFERENT_SKIN")
 
 local BASIC_RESOURCES = {
     -- 基础资源
@@ -450,10 +451,18 @@ local function EnhancedStackItems()
                     (STACK_MODE == "basic" and BASIC_RESOURCES_LOOKUP[item.prefab]) or
                     (STACK_MODE == "basic_winter" and (BASIC_RESOURCES_LOOKUP[item.prefab] or WINTER_FEAST_ITEMS_LOOKUP[item.prefab]))) then
 
-                    if not grouped[item.prefab] then
-                        grouped[item.prefab] = {}
+                    -- 关闭时按 prefab + 皮肤分组，不同皮肤根本不会分到一组
+                    -- 开启时只按 prefab 分组，不同皮肤可以堆到一起
+                    local key
+                    if STACK_DIFFERENT_SKIN then
+                        key = item.prefab
+                    else
+                        key = item.prefab .. "|" .. (item.skinname or "")
                     end
-                    table.insert(grouped[item.prefab], item)
+                    if not grouped[key] then
+                        grouped[key] = {}
+                    end
+                    table.insert(grouped[key], item)
                 end
             end
 
@@ -541,7 +550,17 @@ local function EnhancedStackItems()
                                         if target and target:IsValid() and item and item:IsValid() then
                                             if target.components.stackable and
                                                not target.components.stackable:IsFull() then
+                                                -- ★ 开启时临时同步皮肤，让 CanStackWith 通过
+                                                local old_skin
+                                                if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
+                                                    old_skin = item.skinname
+                                                    item.skinname = target.skinname
+                                                end
                                                 target.components.stackable:Put(item)
+                                                -- Put 失败时 item 还在，恢复皮肤
+                                                if old_skin ~= nil and item and item:IsValid() then
+                                                    item.skinname = old_skin
+                                                end
                                                 SpawnStackSmoke(target)
                                                 PlayStackSound(player)
                                             end
@@ -549,8 +568,18 @@ local function EnhancedStackItems()
                                     end)
                                 else
                                     -- 直接堆叠
-                                    if not target.components.stackable:IsFull() then
+                                        if not target.components.stackable:IsFull() then
+                                        -- ★ 开启时临时同步皮肤，让 CanStackWith 通过
+                                        local old_skin
+                                        if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
+                                            old_skin = item.skinname
+                                            item.skinname = target.skinname
+                                        end
                                         target.components.stackable:Put(item)
+                                        -- Put 失败时 item 还在，恢复皮肤
+                                        if old_skin ~= nil and item and item:IsValid() then
+                                            item.skinname = old_skin
+                                        end
                                         SpawnStackSmoke(target)
                                         PlayStackSound(player)
                                     end
