@@ -165,6 +165,15 @@ local config_labels = {
     stack_different_skin_off = is_chinese and "关闭" or "Disable",
     stack_different_skin_on_hover = is_chinese and "不同皮肤可堆叠" or "Different skins can stack",
     stack_different_skin_off_hover = is_chinese and "不同皮肤不堆叠" or "Different skins will not stack",
+    cluster_mode = is_chinese and "堆叠聚合模式" or "Stack Cluster Mode",
+    cluster_mode_hover = is_chinese and "开启后，同一范围内的物品会被分成多个小堆，避免地上一大片区域被吸成一坨。关闭时保持原行为，大范围内的同类物品会全部堆到一起。" or "When enabled, items in the same area are split into multiple small piles, avoiding everything being sucked into one big pile. When off, all same items in range stack together.",
+    cluster_mode_on = is_chinese and "开启" or "Enable",
+    cluster_mode_off = is_chinese and "关闭" or "Disable",
+    cluster_mode_on_hover = is_chinese and "物品会形成多个小堆" or "Items form multiple small piles",
+    cluster_mode_off_hover = is_chinese and "物品会全部堆成一坨" or "All items stack into one pile",
+    cluster_radius = is_chinese and "聚合距离" or "Cluster Radius",
+    cluster_radius_hover = is_chinese and "每一堆物品最多聚合多大范围内的同类物品。越小越容易散落多个小堆，越大越容易堆成大堆。" or "Max range each pile gathers same items. Smaller = more small piles; larger = fewer big piles.",
+
 }
 
 
@@ -421,5 +430,28 @@ configuration_options = {
             {description = config_labels.stack_different_skin_off, data = false, hover = config_labels.stack_different_skin_off_hover},
         },
         default = true,
+    },
+    {
+        name = "CLUSTER_MODE",
+        label = config_labels.cluster_mode,
+        hover = config_labels.cluster_mode_hover,
+        options = {
+            {description = config_labels.cluster_mode_on, data = true, hover = config_labels.cluster_mode_on_hover},
+            {description = config_labels.cluster_mode_off, data = false, hover = config_labels.cluster_mode_off_hover},
+        },
+        default = false,
+    },
+    {
+        name = "CLUSTER_RADIUS",
+        label = config_labels.cluster_radius,
+        hover = config_labels.cluster_radius_hover,
+        options = {
+            {description = config_labels.tiles(3), data = 3},
+            {description = config_labels.tiles(5), data = 5},
+            {description = config_labels.tiles(8), data = 8},
+            {description = config_labels.tiles(12), data = 12},
+            {description = config_labels.tiles(20), data = 20},
+        },
+        default = 8,
     },
 } 

@@ -21,6 +21,8 @@ local CLEAN_NOTICE_STYLE = GetModConfigData("CLEAN_NOTICE_STYLE") or "formal"
 local ENABLE_SOUND = GetModConfigData("ENABLE_SOUND")
 local SOUND_TYPE = GetModConfigData("SOUND_TYPE") or "pop"
 local STACK_DIFFERENT_SKIN = GetModConfigData("STACK_DIFFERENT_SKIN")
+local CLUSTER_MODE = GetModConfigData("CLUSTER_MODE")
+local CLUSTER_RADIUS = GetModConfigData("CLUSTER_RADIUS") or 8
 
 local BASIC_RESOURCES = {
     -- 基础资源
@@ -412,14 +414,13 @@ local function EnhancedStackItems()
 
             -- 修改查找条件，明确只查找掉落物
             local items = GLOBAL.TheSim:FindEntities(x, y, z, STACK_RADIUS,
-                {"_inventoryitem"}, -- 必须是物品
-                {"INLIMBO", "NOCLICK", "catchable", "fire"} -- 排除这些标签
+                {"_inventoryitem"},
+                {"INLIMBO", "NOCLICK", "catchable", "fire"}
             )
 
             -- 分组
             local grouped = {}
             for _, item in ipairs(items) do
-                -- 在陷阱里当诱饵的物品不参与堆叠
                 local is_trap_bait = false
                 if item and item:IsValid() and item.components.bait then
                     if not item.components.bait:IsFree() then
@@ -427,7 +428,6 @@ local function EnhancedStackItems()
                     end
                 end
 
-                -- 增加更多安全检查
                 if item and item:IsValid() and item.prefab and
                    item.components and item.components.stackable and
                    not item.components.stackable:IsFull() and
@@ -435,24 +435,18 @@ local function EnhancedStackItems()
                    not item.components.inventoryitem:IsHeld() and
                    not item:HasTag("INLIMBO") and
                    not is_trap_bait and
-                   -- 检查是否排除陷阱诱饵
                    (not EXCLUDE_TRAPS or not item:HasTag("trap")) and
-                   -- 检查是否保护稀有物品
                    (not PROTECT_RARE or not RARE_ITEMS_LOOKUP[item.prefab]) and
-                   -- 根据配置决定是否检查生物相关的条件
                    (ALLOW_MOB_STACK or (
                        not item:HasTag("mob") and
                        not item:HasTag("firefly") and
                        not item.components.health and
                        not item.components.locomotor
                    )) and
-                   -- 根据堆叠模式决定是否堆叠该物品
                    (STACK_MODE == "all" or
                     (STACK_MODE == "basic" and BASIC_RESOURCES_LOOKUP[item.prefab]) or
                     (STACK_MODE == "basic_winter" and (BASIC_RESOURCES_LOOKUP[item.prefab] or WINTER_FEAST_ITEMS_LOOKUP[item.prefab]))) then
 
-                    -- 关闭时按 prefab + 皮肤分组，不同皮肤根本不会分到一组
-                    -- 开启时只按 prefab 分组，不同皮肤可以堆到一起
                     local key
                     if STACK_DIFFERENT_SKIN then
                         key = item.prefab
@@ -467,126 +461,143 @@ local function EnhancedStackItems()
             end
 
             -- 对每种物品类型进行堆叠
-            for prefab, group in pairs(grouped) do
+            for key, group in pairs(grouped) do
                 if #group > 1 then
-                    -- 根据配置的排序方法进行排序
-                    if SORT_METHOD == "most_first" then
-                        -- 从多到少排序
-                        table.sort(group, function(a, b)
-                            return a.components.stackable.stacksize > b.components.stackable.stacksize
-                        end)
-                    elseif SORT_METHOD == "least_first" then
-                        -- 从少到多排序
-                        table.sort(group, function(a, b)
-                            return a.components.stackable.stacksize < b.components.stackable.stacksize
-                        end)
-                    elseif SORT_METHOD == "balanced" then
-                        -- 平均分配，先计算平均值
-                        local total = 0
-                        for _, item in ipairs(group) do
-                            total = total + item.components.stackable.stacksize
-                        end
-                        local average = total / #group
 
-                        -- 按照与平均值的差距排序
-                        table.sort(group, function(a, b)
-                            return math.abs(a.components.stackable.stacksize - average) <
-                                   math.abs(b.components.stackable.stacksize - average)
-                        end)
-                    elseif SORT_METHOD == "old_to_new" then
-                        -- 从老到新排序，使用实体的创建时间
-                        table.sort(group, function(a, b)
-                            local a_time = a.spawn_time or 0
-                            local b_time = b.spawn_time or 0
-                            if a_time == b_time then
-                                return false
+                    -- ★ 分簇：把大范围内的同类物品按聚合距离分成多个小堆
+                    local clusters = {}
+                    if CLUSTER_MODE then
+                        local used = {}
+                        local cluster_r2 = CLUSTER_RADIUS * CLUSTER_RADIUS
+                        for i = 1, #group do
+                            if not used[i] then
+                                used[i] = true
+                                local cluster = { group[i] }
+                                local cx, _, cz = group[i].Transform:GetWorldPosition()
+                                for j = i + 1, #group do
+                                    if not used[j] then
+                                        local jx, _, jz = group[j].Transform:GetWorldPosition()
+                                        if (jx - cx)^2 + (jz - cz)^2 < cluster_r2 then
+                                            used[j] = true
+                                            table.insert(cluster, group[j])
+                                        end
+                                    end
+                                end
+                                if #cluster > 1 then
+                                    table.insert(clusters, cluster)
+                                end
                             end
-                            return b_time < a_time
-                        end)
-                    elseif SORT_METHOD == "new_to_old" then
-                        -- 从新到老排序，使用实体的创建时间
-                        table.sort(group, function(a, b)
-                            local a_time = a.spawn_time or 0
-                            local b_time = b.spawn_time or 0
-                            if a_time == b_time then
-                                return false
-                            end
-                            return a_time < b_time
-                        end)
-                    elseif SORT_METHOD == "near_to_far" then
-                        -- 近到远排序，优先堆到离玩家最近的物品
-                        table.sort(group, function(a, b)
-                            local ax, _, az = a.Transform:GetWorldPosition()
-                            local bx, _, bz = b.Transform:GetWorldPosition()
-                            local da = (ax - x)^2 + (az - z)^2
-                            local db = (bx - x)^2 + (bz - z)^2
-                            return da < db
-                        end)
-                    elseif SORT_METHOD == "far_to_near" then
-                        -- 远到近排序，优先堆到离玩家最远的物品
-                        table.sort(group, function(a, b)
-                            local ax, _, az = a.Transform:GetWorldPosition()
-                            local bx, _, bz = b.Transform:GetWorldPosition()
-                            local da = (ax - x)^2 + (az - z)^2
-                            local db = (bx - x)^2 + (bz - z)^2
-                            return da > db
-                        end)
+                        end
+                    else
+                        -- 关闭聚合：整组当作一簇，行为和以前完全一样
+                        clusters = { group }
                     end
 
-                    -- 从第一个物品开始，尝试将其他物品堆叠到它上面
-                    local target = group[1]
-                    for i = 2, #group do
-                        local item = group[i]
-                        -- 增加额外的安全检查
-                        if target and target:IsValid() and item and item:IsValid() then
-                            -- 确保目标和物品都有必要的组件
-                            if target.components and target.components.stackable and
-                               item.components and item.components.stackable then
+                    -- 对每个簇单独排序 + 堆叠
+                    for _, cluster in ipairs(clusters) do
+                        local group = cluster  -- 让下面的代码不用改
 
-                                if ENABLE_STACK_DELAY then
-                                    -- 启用延迟堆叠
-                                    player:DoTaskInTime(0.1 * (i-2), function()
-                                        -- 再次检查物品是否有效
-                                        if target and target:IsValid() and item and item:IsValid() then
-                                            if target.components.stackable and
-                                               not target.components.stackable:IsFull() then
-                                                -- ★ 开启时临时同步皮肤，让 CanStackWith 通过
-                                                local old_skin
-                                                if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
-                                                    old_skin = item.skinname
-                                                    item.skinname = target.skinname
+                        -- 根据配置的排序方法进行排序
+                        if SORT_METHOD == "most_first" then
+                            table.sort(group, function(a, b)
+                                return a.components.stackable.stacksize > b.components.stackable.stacksize
+                            end)
+                        elseif SORT_METHOD == "least_first" then
+                            table.sort(group, function(a, b)
+                                return a.components.stackable.stacksize < b.components.stackable.stacksize
+                            end)
+                        elseif SORT_METHOD == "balanced" then
+                            local total = 0
+                            for _, item in ipairs(group) do
+                                total = total + item.components.stackable.stacksize
+                            end
+                            local average = total / #group
+                            table.sort(group, function(a, b)
+                                return math.abs(a.components.stackable.stacksize - average) <
+                                       math.abs(b.components.stackable.stacksize - average)
+                            end)
+                        elseif SORT_METHOD == "old_to_new" then
+                            table.sort(group, function(a, b)
+                                local a_time = a.spawn_time or 0
+                                local b_time = b.spawn_time or 0
+                                if a_time == b_time then
+                                    return false
+                                end
+                                return b_time < a_time
+                            end)
+                        elseif SORT_METHOD == "new_to_old" then
+                            table.sort(group, function(a, b)
+                                local a_time = a.spawn_time or 0
+                                local b_time = b.spawn_time or 0
+                                if a_time == b_time then
+                                    return false
+                                end
+                                return a_time < b_time
+                            end)
+                        elseif SORT_METHOD == "near_to_far" then
+                            table.sort(group, function(a, b)
+                                local ax, _, az = a.Transform:GetWorldPosition()
+                                local bx, _, bz = b.Transform:GetWorldPosition()
+                                local da = (ax - x)^2 + (az - z)^2
+                                local db = (bx - x)^2 + (bz - z)^2
+                                return da < db
+                            end)
+                        elseif SORT_METHOD == "far_to_near" then
+                            table.sort(group, function(a, b)
+                                local ax, _, az = a.Transform:GetWorldPosition()
+                                local bx, _, bz = b.Transform:GetWorldPosition()
+                                local da = (ax - x)^2 + (az - z)^2
+                                local db = (bx - x)^2 + (bz - z)^2
+                                return da > db
+                            end)
+                        end
+
+                        -- 从第一个物品开始，尝试将其他物品堆叠到它上面
+                        local target = group[1]
+                        for i = 2, #group do
+                            local item = group[i]
+                            if target and target:IsValid() and item and item:IsValid() then
+                                if target.components and target.components.stackable and
+                                   item.components and item.components.stackable then
+
+                                    if ENABLE_STACK_DELAY then
+                                        player:DoTaskInTime(0.1 * (i-2), function()
+                                            if target and target:IsValid() and item and item:IsValid() then
+                                                if target.components.stackable and
+                                                   not target.components.stackable:IsFull() then
+                                                    local old_skin
+                                                    if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
+                                                        old_skin = item.skinname
+                                                        item.skinname = target.skinname
+                                                    end
+                                                    target.components.stackable:Put(item)
+                                                    if old_skin ~= nil and item and item:IsValid() then
+                                                        item.skinname = old_skin
+                                                    end
+                                                    SpawnStackSmoke(target)
+                                                    PlayStackSound(player)
                                                 end
-                                                target.components.stackable:Put(item)
-                                                -- Put 失败时 item 还在，恢复皮肤
-                                                if old_skin ~= nil and item and item:IsValid() then
-                                                    item.skinname = old_skin
-                                                end
-                                                SpawnStackSmoke(target)
-                                                PlayStackSound(player)
                                             end
-                                        end
-                                    end)
-                                else
-                                    -- 直接堆叠
+                                        end)
+                                    else
                                         if not target.components.stackable:IsFull() then
-                                        -- ★ 开启时临时同步皮肤，让 CanStackWith 通过
-                                        local old_skin
-                                        if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
-                                            old_skin = item.skinname
-                                            item.skinname = target.skinname
+                                            local old_skin
+                                            if STACK_DIFFERENT_SKIN and item.skinname ~= target.skinname then
+                                                old_skin = item.skinname
+                                                item.skinname = target.skinname
+                                            end
+                                            target.components.stackable:Put(item)
+                                            if old_skin ~= nil and item and item:IsValid() then
+                                                item.skinname = old_skin
+                                            end
+                                            SpawnStackSmoke(target)
+                                            PlayStackSound(player)
                                         end
-                                        target.components.stackable:Put(item)
-                                        -- Put 失败时 item 还在，恢复皮肤
-                                        if old_skin ~= nil and item and item:IsValid() then
-                                            item.skinname = old_skin
-                                        end
-                                        SpawnStackSmoke(target)
-                                        PlayStackSound(player)
                                     end
                                 end
                             end
                         end
-                    end
+                    end  -- for _, cluster
                 end
             end
         end
