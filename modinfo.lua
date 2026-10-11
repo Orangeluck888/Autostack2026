@@ -174,6 +174,28 @@ local config_labels = {
     cluster_radius = is_chinese and "聚合距离" or "Cluster Radius",
     cluster_radius_hover = is_chinese and "每一堆物品最多聚合多大范围内的同类物品。越小越容易散落多个小堆，越大越容易堆成大堆。" or "Max range each pile gathers same items. Smaller = more small piles; larger = fewer big piles.",
 
+    -- 物品堆叠上限模组的整合
+    enable_max_stack = is_chinese and "总开关（堆叠上限修改）" or "Master Switch (Max Stack Override)",
+    enable_max_stack_hover = is_chinese and "总开关。关闭时下面所有堆叠相关功能全部不生效，保持原版行为。开启后才会应用自定义堆叠上限、鸟蛋堆叠、鱼堆叠、灵魂堆叠和工具堆叠。" or "Master switch. When off, all stack-related features below are disabled and vanilla behavior is kept. When on, custom max stack size, egg stacking, fish stacking, soul stacking, and tool stacking all take effect.",
+    enable_max_stack_on = is_chinese and "开启" or "Enable",
+    enable_max_stack_off = is_chinese and "关闭" or "Disable",
+    enable_max_stack_on_hover = is_chinese and "启用所有堆叠相关功能" or "Enable all stacking features",
+    enable_max_stack_off_hover = is_chinese and "全部堆叠相关功能失效，保持原版" or "All stacking features disabled, keep vanilla",
+    max_stack_size = is_chinese and "最大堆叠上限" or "Max Stack Size",
+    max_stack_size_hover = is_chinese and "所有可堆叠物品的堆叠上限。" or "The stack size limit for all stackable items.",
+    on = is_chinese and "开启" or "Enable",
+    off = is_chinese and "关闭" or "Disable",
+    on_hover = is_chinese and "可以堆叠" or "Can stack",
+    off_hover = is_chinese and "保持原版行为" or "Keep vanilla behavior",
+    stack_egg = is_chinese and "堆叠鸟蛋" or "Stack Eggs",
+    stack_egg_hover = is_chinese and "允许所有鸟蛋堆叠，包括普通鸟蛋、熟鸟蛋、高鸟蛋、熟高鸟蛋、裂开的高鸟蛋。" or "Allow all eggs to stack.",
+    stack_fish = is_chinese and "堆叠鱼" or "Stack Fish",
+    stack_fish_hover = is_chinese and "允许所有鱼堆叠，包括池塘鱼、鳗鱼、所有海鱼（小/中/大）。鱼的新鲜度会按堆叠数量加权平均。" or "Allow all fish to stack.",
+    stack_soul = is_chinese and "堆叠灵魂" or "Stack Souls",
+    stack_soul_hover = is_chinese and "允许沃拓克斯的灵魂堆叠，上限跟随最大堆叠设置。" or "Allow Wortox souls to stack.",
+    stack_tool = is_chinese and "堆叠工具" or "Stack Tools",
+    stack_tool_hover = is_chinese and "允许工具堆叠（仅限满耐久的工具）。耐久不满的工具不会堆叠，避免耐久计算混乱。" or "Allow tools to stack (full durability only).",
+    
 }
 
 
@@ -453,5 +475,73 @@ configuration_options = {
             {description = config_labels.tiles(20), data = 20},
         },
         default = 8,
+    },
+    {
+        name = "ENABLE_MAX_STACK",
+        label = config_labels.enable_max_stack,
+        hover = config_labels.enable_max_stack_hover,
+        options = {
+            {description = config_labels.enable_max_stack_on, data = true, hover = config_labels.enable_max_stack_on_hover},
+            {description = config_labels.enable_max_stack_off, data = false, hover = config_labels.enable_max_stack_off_hover},
+        },
+        default = false,
+    },
+    {
+        name = "MAX_STACK_SIZE",
+        label = config_labels.max_stack_size,
+        hover = config_labels.max_stack_size_hover,
+        options = {
+            { description = "40",   data = 40 },
+            { description = "64",   data = 64 },
+            { description = "99",   data = 99 },
+            { description = "100",  data = 100 },
+            { description = "200",  data = 200 },
+            { description = "300",  data = 300 },
+            { description = "500",  data = 500 },
+            { description = "800",  data = 800 },
+            { description = "999",  data = 999 },
+            { description = "9999", data = 9999 },
+        },
+        default = 99,
+    },
+    {
+        name = "STACK_EGG",
+        label = config_labels.stack_egg,
+        hover = config_labels.stack_egg_hover,
+        options = {
+            { description = config_labels.on, data = true, hover = config_labels.on_hover },
+            { description = config_labels.off, data = false, hover = config_labels.off_hover },
+        },
+        default = false,
+    },
+    {
+        name = "STACK_FISH",
+        label = config_labels.stack_fish,
+        hover = config_labels.stack_fish_hover,
+        options = {
+            { description = config_labels.on, data = true, hover = config_labels.on_hover },
+            { description = config_labels.off, data = false, hover = config_labels.off_hover },
+        },
+        default = false,
+    },
+    {
+        name = "STACK_SOUL",
+        label = config_labels.stack_soul,
+        hover = config_labels.stack_soul_hover,
+        options = {
+            { description = config_labels.on, data = true, hover = config_labels.on_hover },
+            { description = config_labels.off, data = false, hover = config_labels.off_hover },
+        },
+        default = false,
+    },
+    {
+        name = "STACK_TOOL",
+        label = config_labels.stack_tool,
+        hover = config_labels.stack_tool_hover,
+        options = {
+            { description = config_labels.on, data = true, hover = config_labels.on_hover },
+            { description = config_labels.off, data = false, hover = config_labels.off_hover },
+        },
+        default = false,
     },
 } 

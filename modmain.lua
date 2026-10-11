@@ -23,6 +23,93 @@ local SOUND_TYPE = GetModConfigData("SOUND_TYPE") or "pop"
 local STACK_DIFFERENT_SKIN = GetModConfigData("STACK_DIFFERENT_SKIN")
 local CLUSTER_MODE = GetModConfigData("CLUSTER_MODE")
 local CLUSTER_RADIUS = GetModConfigData("CLUSTER_RADIUS") or 8
+local ENABLE_MAX_STACK = GetModConfigData("ENABLE_MAX_STACK")
+
+-- ========== 物品堆叠上限模组的整合添加 ==========
+-- 总开关：关闭时下面所有功能全部不生效
+if ENABLE_MAX_STACK then
+
+    -- 全局堆叠上限
+    GLOBAL.TUNING.STACK_SIZE_SMALLITEM = MAX_STACK_SIZE
+    GLOBAL.TUNING.STACK_SIZE_MEDITEM = MAX_STACK_SIZE
+    GLOBAL.TUNING.STACK_SIZE_LARGEITEM = MAX_STACK_SIZE
+
+    -- 鸟蛋堆叠
+    if STACK_EGG then
+        local egg_prefabs = {
+            "bird_egg", "bird_egg_cooked",
+            "tallbirdegg", "tallbirdegg_cooked", "tallbirdegg_cracked",
+        }
+        for _, prefab in ipairs(egg_prefabs) do
+            AddPrefabPostInit(prefab, function(inst)
+                if inst.components.stackable then return end
+                if not inst.components.inventoryitem then return end
+                inst:AddComponent("stackable")
+                inst.components.stackable.maxsize = MAX_STACK_SIZE
+            end)
+        end
+    end
+
+    -- 鱼堆叠
+    if STACK_FISH then
+        local fish_prefabs = { "pondfish", "pondeel" }
+        for i = 1, 9 do
+            table.insert(fish_prefabs, "oceanfish_small_"..i.."_inv")
+            table.insert(fish_prefabs, "oceanfish_medium_"..i.."_inv")
+            table.insert(fish_prefabs, "oceanfish_large_"..i.."_inv")
+        end
+        for _, prefab in ipairs(fish_prefabs) do
+            AddPrefabPostInit(prefab, function(inst)
+                if inst.components.stackable then return end
+                if not inst.components.inventoryitem then return end
+                inst:AddComponent("stackable")
+                inst.components.stackable.maxsize = MAX_STACK_SIZE
+            end)
+        end
+    end
+
+    -- 灵魂堆叠
+    if STACK_SOUL then
+        AddPrefabPostInit("wortox_soul", function(inst)
+            if inst.components.stackable then
+                inst.components.stackable.maxsize = MAX_STACK_SIZE
+            end
+        end)
+    end
+
+    -- 工具堆叠（仅满耐久）
+    if STACK_TOOL then
+        local tool_prefabs = {
+            "axe", "goldenaxe", "lucy",
+            "pickaxe", "goldenpickaxe",
+            "shovel", "goldenshovel",
+            "hammer",
+            "pitchfork",
+            "razor",
+            "bugnet",
+            "fishingrod",
+            "oceanfishingrod",
+            "multitool_axe_pickaxe",
+            "nightsword",
+            "spear",
+            "firestaff", "icestaff", "telestaff",
+            "orangestaff", "yellowstaff", "greenstaff",
+            "purplestaff", "diviningrod",
+            "armorgrass", "armorwood", "armormarble",
+            "armor_sanity", "armorruins",
+            "armordragonfly",
+        }
+        for _, prefab in ipairs(tool_prefabs) do
+            AddPrefabPostInit(prefab, function(inst)
+                if inst.components.stackable then return end
+                if not inst.components.inventoryitem then return end
+                inst:AddComponent("stackable")
+                inst.components.stackable.maxsize = MAX_STACK_SIZE
+            end)
+        end
+    end
+
+end  -- ENABLE_MAX_STACK
 
 local BASIC_RESOURCES = {
     -- 基础资源
