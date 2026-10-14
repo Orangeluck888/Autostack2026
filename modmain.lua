@@ -15,6 +15,7 @@ local FIX_POOP_BUG = GetModConfigData("FIX_POOP_BUG")
 local AUTO_CLEAN = GetModConfigData("AUTO_CLEAN")
 local CLEAN_INTERVAL = GetModConfigData("CLEAN_INTERVAL") or 10
 local CLEAN_TYPE = GetModConfigData("CLEAN_TYPE") or "all"
+local CLEAN_WHITELIST = GetModConfigData("CLEAN_WHITELIST")
 local CLEAN_NOTICE = GetModConfigData("CLEAN_NOTICE")
 local CLEAN_NOTICE_ADVANCE = GetModConfigData("CLEAN_NOTICE_ADVANCE") or 120
 local CLEAN_NOTICE_STYLE = GetModConfigData("CLEAN_NOTICE_STYLE") or "formal"
@@ -23,7 +24,12 @@ local SOUND_TYPE = GetModConfigData("SOUND_TYPE") or "pop"
 local STACK_DIFFERENT_SKIN = GetModConfigData("STACK_DIFFERENT_SKIN")
 local CLUSTER_MODE = GetModConfigData("CLUSTER_MODE")
 local CLUSTER_RADIUS = GetModConfigData("CLUSTER_RADIUS") or 8
-local ENABLE_MAX_STACK = GetModConfigData("ENABLE_MAX_STACK")
+local ENABLE_MAX_STACK = GetModConfigData("ENABLE_MAX_STACK") or false
+local MAX_STACK_SIZE = GetModConfigData("MAX_STACK_SIZE") or 99
+local STACK_EGG = GetModConfigData("STACK_EGG") or false
+local STACK_FISH = GetModConfigData("STACK_FISH") or false
+local STACK_SOUL = GetModConfigData("STACK_SOUL") or false
+local STACK_TOOL = GetModConfigData("STACK_TOOL") or false
 
 -- ========== 物品堆叠上限模组的整合添加 ==========
 -- 总开关：关闭时下面所有功能全部不生效
@@ -375,21 +381,42 @@ local function GetCleanNoticeText()
     return string.format(text, CLEAN_NOTICE_ADVANCE)
 end
 
+-- 清理白名单：开启白名单后，这些物品不会被清理
+-- 想保护什么就往这里加
+local CLEAN_WHITELIST_ITEMS = {
+    -- 玩家常用物品
+    "chester_eyebone",  -- 切斯特眼骨
+    "hutch_fishbowl",   -- 哈奇-星空
 
-local function AutoCleanGarbage() --自动清理垃圾
+    -- 想加什么自己加，严格按照我这个格式来！
+}
+
+local CLEAN_WHITELIST_LOOKUP = {}
+for _, prefab in ipairs(CLEAN_WHITELIST_ITEMS) do
+    CLEAN_WHITELIST_LOOKUP[prefab] = true
+end
+
+local function AutoCleanGarbage()
     if not AUTO_CLEAN then return end
 
     for _, ent in pairs(GLOBAL.Ents) do
         if ent.prefab then
             local should_clean = false
-            if CLEAN_TYPE == "basic" then
-                should_clean = CLEAN_BASIC_LIST[ent.prefab] == true
-            elseif CLEAN_TYPE == "rotfood" then
-                should_clean = CLEAN_ROT_FOOD_LIST[ent.prefab] == true
-            elseif CLEAN_TYPE == "event" then
-                should_clean = CLEAN_EVENT_LIST[ent.prefab] == true
+
+            if CLEAN_WHITELIST then
+                -- ★ 清理白名单模式：除了白名单里的，其他都清
+                should_clean = not CLEAN_WHITELIST_LOOKUP[ent.prefab]
             else
-                should_clean = ent.components.inventoryitem ~= nil
+                -- ★ 原有模式：按类型清理
+                if CLEAN_TYPE == "basic" then
+                    should_clean = CLEAN_BASIC_LIST[ent.prefab] == true
+                elseif CLEAN_TYPE == "rotfood" then
+                    should_clean = CLEAN_ROT_FOOD_LIST[ent.prefab] == true
+                elseif CLEAN_TYPE == "event" then
+                    should_clean = CLEAN_EVENT_LIST[ent.prefab] == true
+                else
+                    should_clean = ent.components.inventoryitem ~= nil
+                end
             end
 
             if should_clean then
@@ -403,15 +430,15 @@ local function AutoCleanGarbage() --自动清理垃圾
                     end
                 end
             end
-            
         end
     end
 
     if CLEAN_NOTICE then
-       GLOBAL.TheNet:Announce(GetCleanDoneText())
+        GLOBAL.TheNet:Announce(GetCleanDoneText())
     end
-
 end
+
+
 
 -- 修复：自动堆叠便便导致牛无限拉屎
 --FixBeefaloPoop 里 ps.spawntestfn 覆盖后，没有保存原 spawntestfn 的返回值语义。现在这样其实也没问题，只是提醒一下别的地方别再去改 spawntestfn。
@@ -483,6 +510,28 @@ local function PlayStackSound(player)
     player.SoundEmitter:PlaySound(sound)
 end
 
+-- 禁止有耐久的工具在玩家背包内堆叠
+if STACK_TOOL then
+    local Stackable = GLOBAL.require("components/stackable")
+    if Stackable then
+        local old_CanStackWith = Stackable.CanStackWith
+        Stackable.CanStackWith = function(self, item, ...)
+            -- 目标有耐久（是工具）
+            if self.inst and self.inst.components and self.inst.components.finiteuses then
+                local owner = self.inst.components.inventoryitem
+                              and self.inst.components.inventoryitem.owner
+                -- 目标是玩家持有/背包里的
+                if owner and owner:HasTag("player") then
+                    -- 被堆的物品也有耐久，拒绝堆叠
+                    if item and item.components and item.components.finiteuses then
+                        return false
+                    end
+                end
+            end
+            return old_CanStackWith(self, item, ...)
+        end
+    end
+end
 -- 执行堆叠的优化函数
 local function EnhancedStackItems()
     -- 获取世界实例
@@ -520,6 +569,9 @@ local function EnhancedStackItems()
                    not item.components.stackable:IsFull() and
                    item.components.inventoryitem and
                    not item.components.inventoryitem:IsHeld() and
+                   -- 耐久不满的工具不堆叠
+                   not (item.components.finiteuses
+                        and item.components.finiteuses:GetPercent() < 1) and
                    not item:HasTag("INLIMBO") and
                    not is_trap_bait and
                    (not EXCLUDE_TRAPS or not item:HasTag("trap")) and

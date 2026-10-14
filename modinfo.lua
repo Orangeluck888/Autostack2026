@@ -9,7 +9,7 @@ local is_chinese = GetLanguage():find("zh") ~= nil
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and "自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。" or "Automatically stack nearby similar items,The ultimate simplicity and the ultimate performance."
 author = "Salt510"
-version = "2026.1.8.0"
+version = "2026.2.0.2"
 
 
 dst_compatible = true
@@ -133,6 +133,12 @@ local config_labels = {
     clean_type_food_hover = is_chinese and "只清理种子、花瓣、腐烂食物等" or "Only clean seeds, petals, rotten food, etc.",
     clean_type_event = is_chinese and "仅节日活动物品" or "Event Items Only",
     clean_type_event_hover = is_chinese and "只清理糖果零食、冬季盛宴装饰、万圣夜装饰和万圣夜小玩具" or "Only clean candy snacks, winter feast ornaments, halloween ornaments, and halloween toys",
+    clean_whitelist = is_chinese and "清理白名单" or "Cleanup Whitelist",
+    clean_whitelist_hover = is_chinese and "开启后，白名单内的物品不会被清理，其他所有掉落物都会被清理。默认关闭。注意：白名单开启时，清理类型的选项失效。目前白名单只有两种物品，一是切斯特，二是哈奇，需要玩家自行补充。" or "When enabled, items in the whitelist will not be cleaned, all other dropped items will be cleaned. Off by default.Note: When the whitelist is enabled, the option for cleaning type becomes invalid.Currently, there are only two items on the whitelist, namely Chester and Hachi. Players are required to add more items themselves.",
+    clean_whitelist_on = is_chinese and "开启" or "Enable",
+    clean_whitelist_off = is_chinese and "关闭" or "Disable",
+    clean_whitelist_on_hover = is_chinese and "白名单生效，名单内物品不清理" or "Whitelist active, listed items are kept",
+    clean_whitelist_off_hover = is_chinese and "白名单不生效" or "Whitelist inactive",
     clean_notice = is_chinese and "清理通知" or "Clean Notice",
     clean_notice_hover = is_chinese and "清理前和清理后是否提前公告通知玩家" or "Did we give advance notice to the players before and after the cleanup?",
     clean_notice_on = is_chinese and "开启" or "Enable",
@@ -238,7 +244,7 @@ configuration_options = {
             {description = config_labels.tiles(200), data = 200},
             {description = config_labels.tiles(500), data = 500},
         },
-        default = 100
+        default = 50
     },
     {
         name = "START_DELAY",
@@ -251,7 +257,7 @@ configuration_options = {
             {description = config_labels.seconds(30), data = 30},
             {description = config_labels.seconds(60), data = 60}
         },
-        default = 5
+        default = 30
     },
     {
         name = "SORT_METHOD",
@@ -374,7 +380,7 @@ configuration_options = {
             {description = config_labels.minutes(30), data = 30},
             {description = config_labels.minutes(60), data = 60},
         },
-        default = 10,
+        default = 15,
     },
     {
         name = "CLEAN_TYPE",
@@ -387,6 +393,16 @@ configuration_options = {
             {description = config_labels.clean_type_event, data = "event", hover = config_labels.clean_type_event_hover},
         },
         default = "all",
+    },
+    {
+        name = "CLEAN_WHITELIST",
+        label = config_labels.clean_whitelist,
+        hover = config_labels.clean_whitelist_hover,
+        options = {
+            {description = config_labels.clean_whitelist_on, data = true, hover = config_labels.clean_whitelist_on_hover},
+            {description = config_labels.clean_whitelist_off, data = false, hover = config_labels.clean_whitelist_off_hover},
+        },
+        default = false,
     },
     {
         name = "CLEAN_NOTICE",
