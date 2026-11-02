@@ -201,6 +201,20 @@ local config_labels = {
     stack_soul_hover = is_chinese and "允许沃拓克斯的灵魂堆叠，上限跟随最大堆叠设置。" or "Allow Wortox souls to stack.",
     stack_tool = is_chinese and "堆叠工具" or "Stack Tools",
     stack_tool_hover = is_chinese and "允许工具堆叠（仅限满耐久的工具）。耐久不满的工具不会堆叠，避免耐久计算混乱。" or "Allow tools to stack (full durability only).",
+
+    --手动堆叠
+    stack_player_dropped = is_chinese and "堆叠玩家丢弃物" or "Stack Player-Dropped Items",
+    stack_player_dropped_hover = is_chinese and "开启后，玩家主动从背包扔到地上的物品也会被自动堆叠。关闭时，玩家刚刚扔下的物品会被保护，不会被堆叠吸走（方便分拣或摆阵）。" or "When enabled, items actively dropped by players will also be auto-stacked. When off, player-dropped items are protected and won't be sucked away immediately.",
+    stack_player_dropped_on = is_chinese and "开启" or "Enable",
+    stack_player_dropped_off = is_chinese and "关闭" or "Disable",
+    protect_dropped_time = is_chinese and "丢弃物免堆叠时间" or "Dropped Item Protect Time",
+    protect_dropped_time_hover = is_chinese and "玩家主动扔到地上的物品，在多少秒内不会被自动堆叠。（仅在上一项总开关关闭时生效）" or "How many seconds a player-dropped item is protected from auto-stacking. (Effective only when the master switch is off)",
+    time_instant = is_chinese and "不保护（立即堆叠）" or "Instant (Stack immediately)",
+    time_3s = is_chinese and "3秒" or "3 seconds",
+    time_5s = is_chinese and "5秒" or "5 seconds",
+    time_10s = is_chinese and "10秒（默认）" or "10 seconds (Default)",
+    time_30s = is_chinese and "30秒" or "30 seconds",
+    time_never = is_chinese and "永不堆叠" or "Never stack",
     
 }
 
@@ -212,20 +226,20 @@ configuration_options = {
         hover = config_labels.stack_interval_hover,
         options = {
             {description = config_labels.instant, data = 0, hover = config_labels.recommended},
-            {description = config_labels.seconds(0.1), data = 0.1},
+            {description = config_labels.seconds(0.1), data = 0.1, hover = config_labels.recommended},
             {description = config_labels.seconds(0.25), data = 0.25},
             {description = config_labels.seconds(0.5), data = 0.5},
-            {description = config_labels.seconds(0.75), data = 0.75},
-            {description = config_labels.seconds(1), data = 1},
+            {description = config_labels.seconds(0.75), data = 0.75, hover = config_labels.recommended},
+            {description = config_labels.seconds(1), data = 1, hover = config_labels.recommended},
             {description = config_labels.seconds(2), data = 2},
             {description = config_labels.seconds(5), data = 5},
-            {description = config_labels.seconds(10), data = 10},
+            {description = config_labels.seconds(10), data = 10, hover = config_labels.recommended},
             {description = config_labels.seconds(20), data = 20},
             {description = config_labels.seconds(30), data = 30},
             {description = config_labels.seconds(60), data = 60},
             {description = config_labels.seconds(120), data = 120}
         },
-        default = 0.1
+        default = 1
     },
     {
         name = "STACK_RADIUS",
@@ -238,13 +252,14 @@ configuration_options = {
             {description = config_labels.tiles(10), data = 10},
             {description = config_labels.tiles(15), data = 15},
             {description = config_labels.tiles(20), data = 20},
+            {description = config_labels.tiles(20), data = 25, hover = config_labels.recommended},
             {description = config_labels.tiles(30), data = 30},
             {description = config_labels.tiles(50), data = 50},
-            {description = config_labels.tiles(100), data = 100, hover = config_labels.recommended},
+            {description = config_labels.tiles(100), data = 100},
             {description = config_labels.tiles(200), data = 200},
             {description = config_labels.tiles(500), data = 500},
         },
-        default = 50
+        default = 25
     },
     {
         name = "START_DELAY",
@@ -560,4 +575,29 @@ configuration_options = {
         },
         default = false,
     },
+    {
+        name = "STACK_PLAYER_DROPPED",
+        label = config_labels.stack_player_dropped,
+        hover = config_labels.stack_player_dropped_hover,
+        options = {
+            {description = config_labels.stack_player_dropped_on, data = true},
+            {description = config_labels.stack_player_dropped_off, data = false},
+        },
+        default = true,
+    },
+    {
+        name = "PROTECT_DROPPED_TIME",
+        label = config_labels.protect_dropped_time,
+        hover = config_labels.protect_dropped_time_hover,
+        options = {
+            {description = config_labels.time_instant, data = 0},
+            {description = config_labels.time_3s, data = 3},
+            {description = config_labels.time_5s, data = 5},
+            {description = config_labels.time_10s, data = 10},
+            {description = config_labels.time_30s, data = 30},
+            {description = config_labels.time_never, data = -1},
+        },
+        default = 10,
+    },
+    
 } 

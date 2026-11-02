@@ -31,6 +31,9 @@ local STACK_FISH = GetModConfigData("STACK_FISH") or false
 local STACK_SOUL = GetModConfigData("STACK_SOUL") or false
 local STACK_TOOL = GetModConfigData("STACK_TOOL") or false
 
+-- test content
+local STACK_PLAYER_DROPPED = GetModConfigData("STACK_PLAYER_DROPPED")
+local PROTECT_DROPPED_TIME = GetModConfigData("PROTECT_DROPPED_TIME") or 10
 -- ========== 物品堆叠上限模组的整合添加 ==========
 -- 总开关：关闭时下面所有功能全部不生效
 if ENABLE_MAX_STACK then
@@ -257,6 +260,25 @@ local function RecordSpawnTime(inst)
 end
 
 AddPrefabPostInit("", RecordSpawnTime)
+
+-- ========== 玩家丢弃物保护 ==========
+-- 监听玩家丢下物品的动作，给物品打个标记
+AddPlayerPostInit(function(inst)
+    inst:ListenForEvent("dropitem", function(player, data)
+        local item = data and data.item
+        if item and item:IsValid() then
+            -- 记录它是玩家丢的
+            item.is_player_dropped = true
+            -- 10秒后清除标记，恢复成普通掉落物（防止地上堆积太多玩家丢的东西永久不堆叠）
+            item:DoTaskInTime(10, function()
+                if item and item:IsValid() then
+                    item.is_player_dropped = nil
+                end
+            end)
+        end
+    end)
+end)
+
 -- ========== 定期清理垃圾 ==========
 local CLEAN_BASIC_LIST = {
     log = true, rocks = true, cutgrass = true, twigs = true, flint = true,
@@ -404,10 +426,10 @@ local function AutoCleanGarbage()
             local should_clean = false
 
             if CLEAN_WHITELIST then
-                -- ★ 清理白名单模式：除了白名单里的，其他都清
+                --清理白名单模式：除了白名单里的，其他都清
                 should_clean = not CLEAN_WHITELIST_LOOKUP[ent.prefab]
             else
-                -- ★ 原有模式：按类型清理
+                --原有模式：按类型清理
                 if CLEAN_TYPE == "basic" then
                     should_clean = CLEAN_BASIC_LIST[ent.prefab] == true
                 elseif CLEAN_TYPE == "rotfood" then
@@ -569,6 +591,8 @@ local function EnhancedStackItems()
                    not item.components.stackable:IsFull() and
                    item.components.inventoryitem and
                    not item.components.inventoryitem:IsHeld() and
+                   -- ★ 新更新的内容：检查是否是玩家刚丢的
+                   (STACK_PLAYER_DROPPED or not item.is_player_dropped) and
                    -- 耐久不满的工具不堆叠
                    not (item.components.finiteuses
                         and item.components.finiteuses:GetPercent() < 1) and
@@ -603,7 +627,7 @@ local function EnhancedStackItems()
             for key, group in pairs(grouped) do
                 if #group > 1 then
 
-                    -- ★ 分簇：把大范围内的同类物品按聚合距离分成多个小堆
+                    --分簇：把大范围内的同类物品按聚合距离分成多个小堆
                     local clusters = {}
                     if CLUSTER_MODE then
                         local used = {}
