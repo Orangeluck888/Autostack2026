@@ -267,14 +267,23 @@ AddPlayerPostInit(function(inst)
     inst:ListenForEvent("dropitem", function(player, data)
         local item = data and data.item
         if item and item:IsValid() then
-            -- 记录它是玩家丢的
+            -- 如果选择“不保护”，直接跳过，物品不被打标记
+            if PROTECT_DROPPED_TIME == 0 then
+                return
+            end
+            
+            -- 打上“玩家丢弃”标记
             item.is_player_dropped = true
-            -- 10秒后清除标记，恢复成普通掉落物（防止地上堆积太多玩家丢的东西永久不堆叠）
-            item:DoTaskInTime(10, function()
-                if item and item:IsValid() then
-                    item.is_player_dropped = nil
-                end
-            end)
+            
+            -- 如果设置了有限的时间（非 -1 永不堆叠），则倒计时解除保护
+            if PROTECT_DROPPED_TIME > 0 then
+                item:DoTaskInTime(PROTECT_DROPPED_TIME, function()
+                    if item and item:IsValid() then
+                        item.is_player_dropped = nil
+                    end
+                end)
+            end
+            -- 如果配置为 -1（永不堆叠），这里的 DoTaskInTime 不执行，标记永远存在
         end
     end)
 end)
