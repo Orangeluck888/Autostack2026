@@ -9,7 +9,7 @@ local is_chinese = GetLanguage():find("zh") ~= nil
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and "自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。" or "Automatically stack nearby similar items,The ultimate simplicity and the ultimate performance."
 author = "Salt510"
-version = "2026.2.0.2"
+version = "2026.2.0.5"
 
 
 dst_compatible = true
@@ -239,7 +239,7 @@ configuration_options = {
             {description = config_labels.seconds(60), data = 60},
             {description = config_labels.seconds(120), data = 120}
         },
-        default = 1
+        default = 0.1
     },
     {
         name = "STACK_RADIUS",
@@ -252,14 +252,14 @@ configuration_options = {
             {description = config_labels.tiles(10), data = 10},
             {description = config_labels.tiles(15), data = 15},
             {description = config_labels.tiles(20), data = 20},
-            {description = config_labels.tiles(20), data = 25, hover = config_labels.recommended},
+            {description = config_labels.tiles(25), data = 25, hover = config_labels.recommended},
             {description = config_labels.tiles(30), data = 30},
-            {description = config_labels.tiles(50), data = 50},
+            {description = config_labels.tiles(50), data = 50, hover = config_labels.recommended},
             {description = config_labels.tiles(100), data = 100},
             {description = config_labels.tiles(200), data = 200},
             {description = config_labels.tiles(500), data = 500},
         },
-        default = 25
+        default = 50
     },
     {
         name = "START_DELAY",
@@ -272,7 +272,7 @@ configuration_options = {
             {description = config_labels.seconds(30), data = 30},
             {description = config_labels.seconds(60), data = 60}
         },
-        default = 30
+        default = 5
     },
     {
         name = "SORT_METHOD",
@@ -287,7 +287,7 @@ configuration_options = {
             {description = config_labels.near_to_far, data = "near_to_far", hover = config_labels.near_to_far_hover},
             {description = config_labels.far_to_near, data = "far_to_near", hover = config_labels.far_to_near_hover},   
         },
-        default = "balanced",
+        default = "near_to_far",
     },
     {
         name = "STACK_DELAY",
@@ -583,7 +583,7 @@ configuration_options = {
             {description = config_labels.stack_player_dropped_on, data = true},
             {description = config_labels.stack_player_dropped_off, data = false},
         },
-        default = true,
+        default = false,
     },
     {
         name = "PROTECT_DROPPED_TIME",
