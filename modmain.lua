@@ -11,6 +11,7 @@ local EXCLUDE_TRAPS = GetModConfigData("EXCLUDE_TRAPS")
 local PROTECT_RARE = GetModConfigData("PROTECT_RARE")
 local SMOKE_PUFF_ON_STACKING = GetModConfigData("SMOKE_PUFF_ON_STACKING")
 local SMOKE_PUFF_TYPE = GetModConfigData("SMOKE_PUFF_TYPE") or "small_puff"
+local SMOKE_PER_ITEM = GetModConfigData("SMOKE_PER_ITEM") or false --NEW
 local FIX_POOP_BUG = GetModConfigData("FIX_POOP_BUG")
 local AUTO_CLEAN = GetModConfigData("AUTO_CLEAN")
 local CLEAN_INTERVAL = GetModConfigData("CLEAN_INTERVAL") or 10
@@ -31,9 +32,11 @@ local STACK_FISH = GetModConfigData("STACK_FISH") or false
 local STACK_SOUL = GetModConfigData("STACK_SOUL") or false
 local STACK_TOOL = GetModConfigData("STACK_TOOL") or false
 
--- test content
 local STACK_PLAYER_DROPPED = GetModConfigData("STACK_PLAYER_DROPPED")
 local PROTECT_DROPPED_TIME = GetModConfigData("PROTECT_DROPPED_TIME") or 10
+-- test content
+local NO999 = GetModConfigData("NO999")
+if NO999 == nil then NO999 = true end
 -- ========== 物品堆叠上限模组的整合添加 ==========
 -- 总开关：关闭时下面所有功能全部不生效
 if ENABLE_MAX_STACK then
@@ -119,6 +122,73 @@ if ENABLE_MAX_STACK then
     end
 
 end  -- ENABLE_MAX_STACK
+
+-- ========== 长数字显示（Show More STACK 整合） ==========
+-- 让堆叠数量超过 999 时仍能显示真实数字，而不是被截断为 "999+"
+-- 原理：给 stackable_replica 加两个 net_ushortint 分开存储高位和低位，
+-- 从而突破 net_ushort 的 65535 上限，最高支持 65536*65536-1 ≈ 42 亿
+if NO999 then
+
+    -- 1. 给 stackable_replica 的构造函数追加两个同步变量
+    AddClassPostConstruct("components/stackable_replica", function(self, inst)
+        self._newstacksizeupper = GLOBAL.net_ushortint(inst.GUID, "stackable._newstacksizeupper", "stacksizedirty")
+        self._newstacksize      = GLOBAL.net_ushortint(inst.GUID, "stackable._newstacksize",      "stacksizedirty")
+    end)
+
+    -- 2. 覆盖 StackSize / SetStackSize，改用高低位拆分
+    local stackable_replica = require("components/stackable_replica")
+
+    stackable_replica.StackSize = function(self)
+        return self:GetPreviewStackSize()
+            or (self._newstacksizeupper:value() * 65536 + self._newstacksize:value() + 1)
+    end
+
+    stackable_replica.SetStackSize = function(self, stacksize)
+        stacksize = stacksize - 1
+        if stacksize <= 65535 then
+            self._newstacksizeupper:set(0)
+            self._newstacksize:set_local(stacksize)
+            self._newstacksize:set(stacksize)
+        else
+            local upper = math.floor(stacksize / 65536)
+            self._newstacksizeupper:set(upper)
+            self._newstacksize:set_local(stacksize - upper * 65536)
+            self._newstacksize:set(stacksize - upper * 65536)
+        end
+    end
+
+    -- 3. 让物品栏格子上的数字根据位数自动缩小字号，保证 9999 也能塞进格子
+    AddClassPostConstruct("widgets/controls", function()
+        local ItemTile = require("widgets/itemtile")
+        local Text = require("widgets/text")
+
+        function ItemTile:SetQuantity(quantity)
+            if self.onquantitychangedfn ~= nil and self:onquantitychangedfn(quantity) then
+                if self.quantity ~= nil then
+                    self.quantity = self.quantity:Kill()
+                end
+                return
+            elseif not self.quantity then
+                self.quantity = self:AddChild(Text(GLOBAL.NUMBERFONT, 42))
+            end
+
+            local size =
+                quantity > 1000000000 and 24 or
+                quantity > 100000000  and 26 or
+                quantity > 10000000   and 28 or
+                quantity > 1000000    and 30 or
+                quantity > 100000     and 32 or
+                quantity > 10000      and 34 or
+                quantity > 1000       and 36 or 42
+
+            self.quantity:SetSize(size)
+            self.quantity:SetPosition(2, 16, 0)
+            self.quantity:SetString(tostring(quantity))
+        end
+    end)
+
+end
+-- ========== 长数字显示结束 ==========
 
 local BASIC_RESOURCES = {
     -- 基础资源
@@ -635,7 +705,15 @@ local function EnhancedStackItems()
             -- 对每种物品类型进行堆叠
             for key, group in pairs(grouped) do
                 if #group > 1 then
-
+                    -- ★ 每个物品各冒一次烟
+                    if SMOKE_PER_ITEM then
+                       for _, item in ipairs(group) do
+                           if item and item:IsValid() and not item._stack_smoke_done then
+                               item._stack_smoke_done = true
+                               SpawnStackSmoke(item)   -- 用 item 自身坐标
+                            end
+                        end
+                    end
                     --分簇：把大范围内的同类物品按聚合距离分成多个小堆
                     local clusters = {}
                     if CLUSTER_MODE then

@@ -8,9 +8,8 @@ local is_chinese = GetLanguage():find("zh") ~= nil
 
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and "自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。" or "Automatically stack nearby similar items,The ultimate simplicity and the ultimate performance."
-author = "Salt510"
-version = "2026.2.0.5"
-
+author = "Orange"
+version = "2026.2.0.7"
 
 dst_compatible = true
 dont_starve_compatible = false
@@ -18,13 +17,10 @@ reign_of_giants_compatible = false
 shipwrecked_compatible = false
 hamlet_compatible = true
 
-
 client_only_mod = false
 all_clients_require_mod = true
 
-
 api_version = 10
-
 
 icon_atlas = "modicon.xml"
 icon = "modicon.tex"
@@ -32,6 +28,9 @@ icon = "modicon.tex"
 server_filter_tags = {
     "自动堆叠",
     "Auto Stack",
+    "Orange",
+    "橙子",
+    "橙小幸",
     "SALT510",
 }
 
@@ -108,6 +107,12 @@ local config_labels = {
     smoke_puff_sand = is_chinese and "沙尘烟" or "Sand Puff",
     smoke_puff_slide = is_chinese and "滑行烟" or "Slide Puff",
     smoke_puff_puffin = is_chinese and "海雀水花" or "Puffin Water",
+    smoke_per_item = is_chinese and "每个物品单独冒烟" or "Smoke Per Item",
+    smoke_per_item_hover = is_chinese and "开启后，参与合并的每个物品都会在各自位置冒一次烟，然后再合并。关闭时只在合并成功的位置冒一次烟。仅在“堆叠时冒烟”开启时生效。" or "When enabled, each item being merged emits its own smoke puff at its own position before merging. When off, only one puff appears at the merge result. Only effective when Smoke Puff on Stacking is enabled.",
+    smoke_per_item_on = is_chinese and "开启" or "Enable",
+    smoke_per_item_off = is_chinese and "关闭" or "Disable",
+    smoke_per_item_on_hover = is_chinese and "每个物品各冒一次烟" or "Each item emits its own smoke",
+    smoke_per_item_off_hover = is_chinese and "合并成功时冒一次烟" or "One puff at merge result",
     fix_poop_bug = is_chinese and "修复牛无限拉屎" or "Fix Beefalo Infinite Pooping",
     fix_poop_bug_hover = is_chinese and "修复自动堆叠便便后，牛误以为周围没有便便而无限拉屎的 bug。开启后会统计堆叠数量。" or "Fix the bug where beefalo keep pooping infinitely because auto-stacking merges poop and makes them think there's not enough. Counts stack size when enabled.",
     fix_poop_bug_on = is_chinese and "修复" or "Fix",
@@ -215,7 +220,17 @@ local config_labels = {
     time_10s = is_chinese and "10秒（默认）" or "10 seconds (Default)",
     time_30s = is_chinese and "30秒" or "30 seconds",
     time_never = is_chinese and "永不堆叠" or "Never stack",
-    
+  
+    -- ===== 长数字显示（Show More STACK 整合） =====
+    show_real_stack = is_chinese and "显示真实堆叠数量" or "Show Real Stack Size",
+    show_real_stack_hover = is_chinese
+        and "开启后，堆叠数量会显示实际数值（如 1500、9999），最高显示24亿，而不是原版最多显示 999+。"
+        or  "When enabled, stack quantities display actual values (e.g., 1500, 9999), displays up to 2.4 billion,  instead of vanilla's max 999+.",
+    show_real_stack_on = is_chinese and "开启" or "Enable",
+    show_real_stack_off = is_chinese and "关闭" or "Disable",
+    show_real_stack_on_hover = is_chinese and "显示真实数字（超 999 也能看清），最高显示24亿" or "Show real numbers (over 999), displays up to 2.4 billion",
+    show_real_stack_off_hover = is_chinese and "保持原版（最多显示 999+），最高显示24亿" or "Keep vanilla (max 999+), displays up to 2.4 billion",
+
 }
 
 
@@ -239,7 +254,7 @@ configuration_options = {
             {description = config_labels.seconds(60), data = 60},
             {description = config_labels.seconds(120), data = 120}
         },
-        default = 0.1
+        default = 0
     },
     {
         name = "STACK_RADIUS",
@@ -361,6 +376,16 @@ configuration_options = {
             {description = config_labels.smoke_puff_puffin, data = "puffin_water"},
         },
         default = "small_puff",
+    },
+    {
+        name = "SMOKE_PER_ITEM",
+        label = config_labels.smoke_per_item,
+        hover = config_labels.smoke_per_item_hover,
+        options = {
+            {description = config_labels.smoke_per_item_on, data = true, hover = config_labels.smoke_per_item_on_hover},
+            {description = config_labels.smoke_per_item_off, data = false, hover = config_labels.smoke_per_item_off_hover},
+        },
+        default = true,
     },
     {
         name = "FIX_POOP_BUG",
@@ -532,6 +557,13 @@ configuration_options = {
             { description = "800",  data = 800 },
             { description = "999",  data = 999 },
             { description = "9999", data = 9999 },
+            { description = "10000", data = 10000 },
+            { description = "100000", data = 100000 },
+            { description = "1000000", data = 1000000 },
+            { description = "10000000", data = 10000000 },
+            { description = "100000000", data = 100000000 },
+            { description = "1000000000", data = 1000000000 },
+            { description = "4200000000（极限最大值）", data = 4200000000 },
         },
         default = 99,
     },
@@ -543,7 +575,7 @@ configuration_options = {
             { description = config_labels.on, data = true, hover = config_labels.on_hover },
             { description = config_labels.off, data = false, hover = config_labels.off_hover },
         },
-        default = false,
+        default = true,
     },
     {
         name = "STACK_FISH",
@@ -553,7 +585,7 @@ configuration_options = {
             { description = config_labels.on, data = true, hover = config_labels.on_hover },
             { description = config_labels.off, data = false, hover = config_labels.off_hover },
         },
-        default = false,
+        default = true,
     },
     {
         name = "STACK_SOUL",
@@ -563,7 +595,7 @@ configuration_options = {
             { description = config_labels.on, data = true, hover = config_labels.on_hover },
             { description = config_labels.off, data = false, hover = config_labels.off_hover },
         },
-        default = false,
+        default = true,
     },
     {
         name = "STACK_TOOL",
@@ -573,7 +605,7 @@ configuration_options = {
             { description = config_labels.on, data = true, hover = config_labels.on_hover },
             { description = config_labels.off, data = false, hover = config_labels.off_hover },
         },
-        default = false,
+        default = true,
     },
     {
         name = "STACK_PLAYER_DROPPED",
@@ -599,5 +631,14 @@ configuration_options = {
         },
         default = 10,
     },
-    
-} 
+    {
+        name = "NO999",
+        label = config_labels.show_real_stack,
+        hover = config_labels.show_real_stack_hover,
+        options = {
+            { description = config_labels.show_real_stack_on,  data = true,  hover = config_labels.show_real_stack_on_hover },
+            { description = config_labels.show_real_stack_off, data = false, hover = config_labels.show_real_stack_off_hover },
+        },
+        default = true,
+    },
+}
