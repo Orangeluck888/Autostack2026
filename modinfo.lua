@@ -9,7 +9,7 @@ local is_chinese = GetLanguage():find("zh") ~= nil
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and "自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。" or "Automatically stack nearby similar items,The ultimate simplicity and the ultimate performance."
 author = "Orange"
-version = "2026.2.0.7"
+version = "2026.2.0.9"
 
 dst_compatible = true
 dont_starve_compatible = false
@@ -228,9 +228,13 @@ local config_labels = {
         or  "When enabled, stack quantities display actual values (e.g., 1500, 9999), displays up to 2.4 billion,  instead of vanilla's max 999+.",
     show_real_stack_on = is_chinese and "开启" or "Enable",
     show_real_stack_off = is_chinese and "关闭" or "Disable",
-    show_real_stack_on_hover = is_chinese and "显示真实数字（超 999 也能看清），最高显示24亿" or "Show real numbers (over 999), displays up to 2.4 billion",
-    show_real_stack_off_hover = is_chinese and "保持原版（最多显示 999+），最高显示24亿" or "Keep vanilla (max 999+), displays up to 2.4 billion",
+    show_real_stack_on_hover = is_chinese and "显示真实数字（超 999 也能看清），最高显示42亿" or "Show real numbers (over 999), displays up to 4.2 billion",
+    show_real_stack_off_hover = is_chinese and "保持原版（最多显示 999+），最高显示42亿" or "Keep vanilla (max 999+), displays up to 4.2 billion",
 
+    smoke_puff_size = is_chinese and "烟雾大小" or "Smoke Puff Size",
+    smoke_puff_size_hover = is_chinese and "堆叠时烟雾特效的大小倍数。仅在「堆叠时冒烟」开启时生效。" or "Scale multiplier for the smoke puff effect. Only effective when Smoke Puff on Stacking is enabled.",
+    
+    
 }
 
 
@@ -376,6 +380,19 @@ configuration_options = {
             {description = config_labels.smoke_puff_puffin, data = "puffin_water"},
         },
         default = "small_puff",
+    },
+    {
+        name = "SMOKE_PUFF_SIZE",
+        label = config_labels.smoke_puff_size,
+        hover = config_labels.smoke_puff_size_hover,
+        options = {
+            {description = "0.5x", data = 0.5},
+            {description = "0.8x", data = 0.8},
+            {description = "1.0x", data = 1.0},
+            {description = "1.5x", data = 1.5},
+            {description = "2.0x", data = 2.0},
+        },
+        default = 1.0,
     },
     {
         name = "SMOKE_PER_ITEM",

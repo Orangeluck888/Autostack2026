@@ -11,6 +11,7 @@ local EXCLUDE_TRAPS = GetModConfigData("EXCLUDE_TRAPS")
 local PROTECT_RARE = GetModConfigData("PROTECT_RARE")
 local SMOKE_PUFF_ON_STACKING = GetModConfigData("SMOKE_PUFF_ON_STACKING")
 local SMOKE_PUFF_TYPE = GetModConfigData("SMOKE_PUFF_TYPE") or "small_puff"
+local SMOKE_PUFF_SIZE = GetModConfigData("SMOKE_PUFF_SIZE") or 1.0
 local SMOKE_PER_ITEM = GetModConfigData("SMOKE_PER_ITEM") or false --NEW
 local FIX_POOP_BUG = GetModConfigData("FIX_POOP_BUG")
 local AUTO_CLEAN = GetModConfigData("AUTO_CLEAN")
@@ -590,10 +591,10 @@ local function SpawnStackSmoke(inst)
     local fx = GLOBAL.SpawnPrefab(SMOKE_PUFF_TYPE)
     if fx then
         fx.Transform:SetPosition(x, y, z)
-        -- 只有默认小白烟需要缩放，其他特效保持原生大小
-        if SMOKE_PUFF_TYPE == "small_puff" then
-            fx.Transform:SetScale(0.5, 0.5, 0.5)
-        end
+        -- 小白烟原版尺寸偏大，用 0.5 作为基准；其他特效基准为 1.0
+        local base = (SMOKE_PUFF_TYPE == "small_puff") and 0.5 or 1.0
+        local s = base * SMOKE_PUFF_SIZE
+        fx.Transform:SetScale(s, s, s)
     end
 end
 
