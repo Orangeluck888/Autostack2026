@@ -4,13 +4,19 @@ end
 
 local is_chinese = GetLanguage():find("zh") ~= nil
 
-local MOD_VERSION = "2026.2.0.9"
+local MOD_VERSION = "2026.2.0.10"
 
 name = is_chinese and "自动堆叠掉落物 2026" or "Auto Stack Items 2026"
 description = is_chinese and [[
-自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能。
+自动将附近的同类掉落物堆叠在一起，极致的简单极致的性能
+
+稳定版本，功能一定有用，不会随着科雷更新而失效，不会再更新，大小控制在100KB内，且保证可读性，不会搞加密混淆和单行，让玩家随意的进行修改
+
+如果不想要掉落物有黏附感，请自定义堆叠方式的改变和堆叠聚合模式的启用，或者启用新版本，新版本拥有更多的设置方式。
 版本: ]]..MOD_VERSION..[[]] or [[
-Automatically stack nearby similar items, The ultimate simplicity and the ultimate performance.
+Automatically stacks nearby drops of the same type, with ultimate simplicity and ultimate performance.
+A stable version that is guaranteed to be useful, won’t become obsolete with future Klei updates, and won’t receive further updates. It will be kept to within 100 KB while remaining readable, with no encryption, obfuscation, or single-line formatting, so players can modify it freely.
+If you don’t want dropped items to feel sticky, customize the changes to stacking behavior and enable the stacking aggregation mode, or enable the new version, which offers more settings options.
 Version: ]]..MOD_VERSION..[[]]
 
 author = "橙子（Orange）"
@@ -27,8 +33,8 @@ all_clients_require_mod = true
 
 api_version = 10
 
-icon_atlas = "modicon.xml"
-icon = "modicon.tex"
+icon_atlas = "preview.xml"
+icon = "preview.tex"
 
 server_filter_tags = {
     "自动堆叠",
